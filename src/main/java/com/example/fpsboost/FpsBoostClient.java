@@ -11,11 +11,12 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.network.chat.Component;
 
 public final class FpsBoostClient implements ClientModInitializer {
 
-    private static final int UNCAPPED_FPS = 260;
+    private static final int BOOST_FPS = 260;
     private static final int COOLDOWN_TICKS = 10;
 
     private KeyMapping toggleKey;
@@ -25,12 +26,11 @@ public final class FpsBoostClient implements ClientModInitializer {
     private record Snapshot(
         int framerate,
         boolean entityShadows,
-        ParticlesMode particles
+        ParticleStatus particles
     ) {}
 
     @Override
     public void onInitializeClient() {
-
         toggleKey = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                 "key.fpsboost.toggle",
@@ -41,20 +41,15 @@ public final class FpsBoostClient implements ClientModInitializer {
         );
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-
         ClientLifecycleEvents.CLIENT_STOPPING.register(
             mc -> restore(mc, false)
         );
     }
 
     private void onTick(Minecraft mc) {
-
-        if (cooldown > 0) {
-            cooldown--;
-        }
+        if (cooldown > 0) cooldown--;
 
         while (toggleKey.consumeClick()) {
-
             if (cooldown > 0) continue;
 
             cooldown = COOLDOWN_TICKS;
@@ -68,7 +63,6 @@ public final class FpsBoostClient implements ClientModInitializer {
     }
 
     private void apply(Minecraft mc) {
-
         Options o = mc.options;
 
         saved = new Snapshot(
@@ -77,15 +71,14 @@ public final class FpsBoostClient implements ClientModInitializer {
             o.particles().get()
         );
 
-        o.framerateLimit().set(UNCAPPED_FPS);
+        o.framerateLimit().set(BOOST_FPS);
         o.entityShadows().set(false);
-        o.particles().set(ParticlesMode.DECREASED);
+        o.particles().set(ParticleStatus.DECREASED);
 
         notify(mc, "FPS Boost: BAT");
     }
 
     private void restore(Minecraft mc, boolean announce) {
-
         if (saved == null) return;
 
         Options o = mc.options;
@@ -102,7 +95,6 @@ public final class FpsBoostClient implements ClientModInitializer {
     }
 
     private static void notify(Minecraft mc, String text) {
-
         if (mc.gui != null && mc.player != null) {
             mc.gui.setOverlayMessage(
                 Component.literal(text),
